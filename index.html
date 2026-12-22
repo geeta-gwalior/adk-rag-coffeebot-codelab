@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Build a RAG AI Agent from Scratch with Google ADK &amp; ChromaDB | Codelab</title>
+  <meta name="description" content="Step-by-step Google Codelab style guide to building CoffeeBot — a custom PDF RAG AI Agent using Google ADK, ChromaDB, PyPDF, and Gemini. By Geeta Kakrani (GDE AI/ML)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --google-blue: #1a73e8;
+      --google-blue-dark: #1557b0;
+      --google-blue-bg: #e8f0fe;
+      --google-green: #188038;
+      --google-green-bg: #e6f4ea;
+      --google-yellow: #f9ab00;
+      --google-yellow-bg: #fef7e0;
+      --google-red: #d93025;
+      --google-red-bg: #fce8e6;
+      --bg-canvas: #f8f9fa;
+      --bg-surface: #ffffff;
+      --text-primary: #202124;
+      --text-secondary: #5f6368;
+      --border-color: #dadce0;
+      --code-bg: #1e222a;
+      --code-text: #e6edf3;
+      --header-h: 64px;
+      --sidebar-w: 288px;
+      --radius: 10px;
+      --shadow-card: 0 1px 3px rgba(60, 64, 67, 0.12), 0 4px 12px rgba(60, 64, 67, 0.06);
+      --font-display: 'Google Sans', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-body: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body);
+      color: var(--text-primary);
+      background: var(--bg-canvas);
+      line-height: 1.65;
+      font-size: 15.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Codelab Header (claat style) */
+    .cl-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--header-h);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 40;
+      gap: 16px;
+    }
+
+    .cl-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: transparent;
+      border-radius: 50%;
+      cursor: pointer;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .menu-btn:hover { background: #f1f3f4; color: var(--text-primary); }
+
+    .brand-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .brand-dot span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .brand-dot .b { background: #4285f4; }
+    .brand-dot .r { background: #ea4335; }
+    .brand-dot .y { background: #fbbc04; }
+    .brand-dot .g { background: #34a853; }
+
+    .cl-title {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+
+    .cl-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .time-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      background: #f1f3f4;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .progress-bar-track {
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #e8eaed;
+      z-index: 41;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--google-blue);
+      width: 11%;
+      transition: width 0.25s ease;
+    }
+
+    /* Layout Shell */
+    .cl-layout {
+      display: flex;
+      padding-top: calc(var(--header-h) + 3px);
+      min-height: 100vh;
+    }
+
+    /* Left Step Sidebar (claat style) */
+    .cl-sidebar {
+      position: fixed;
+      top: calc(var(--header-h) + 3px);
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-canvas);
+      border-right: 1px solid var(--border-color);
+      overflow-y: auto;
+      padding: 18px 14px 32px;
+      z-index: 20;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .step-nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      line-height: 1.35;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .step-nav-btn:hover { background: #e8eaed; color: var(--text-primary); }
+    .step-nav-btn[aria-current="step"] {
+      background: var(--google-blue-bg);
+      color: var(--google-blue-dark);
+      font-weight: 500;
+    }
+
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: #dadce0;
+      color: #3c4043;
+      flex-shrink: 0;
+    }
+    .step-nav-btn[aria-current="step"] .step-num {
+      background: var(--google-blue);
+      color: #fff;
+    }
+    .step-nav-btn.completed .step-num {
+      background: var(--google-green);
+      color: #fff;
+    }
+
+    .sidebar-footer {
+      margin-top: 22px;
+      padding: 14px 12px;
+      border-top: 1px solid var(--border-color);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+    .sidebar-footer a { color: var(--google-blue); text-decoration: none; font-weight: 500; }
+    .sidebar-footer a:hover { text-decoration: underline; }
+
+    /* Mobile Modal Drawer (<dialog>) */
+    dialog.mobile-drawer {
+      margin: 0;
+      padding: 0;
+      border: none;
+      width: min(300px, 85vw);
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      background: var(--bg-surface);
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.2);
+    }
+    dialog.mobile-drawer::backdrop {
+      background: rgba(32, 33, 36, 0.45);
+    }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-color);
+      font-family: var(--font-display);
+      font-weight: 500;
+    }
+    .drawer-close {
+      border: none;
+      background: transparent;
+      font-size: 1.4rem;
+      cursor: pointer;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      color: var(--text-secondary);
+    }
+    .drawer-close:hover { background: #f1f3f4; }
+    .drawer-body { padding: 12px; overflow-y: auto; height: calc(100dvh - 60px); }
+
+    /* Main Content Area */
+    .cl-main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 28px 28px 104px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .step-card {
+      display: none;
+      width: 100%;
+      max-width: 840px;
+      background: var(--bg-surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      border: 1px solid #e8eaed;
+      padding: 36px 44px 44px;
+    }
+    .step-card.active { display: block; }
+
+    .step-kicker {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--google-blue);
+      margin-bottom: 6px;
+    }
+
+    .step-card h1 {
+      font-family: var(--font-display);
+      font-size: 1.95rem;
+      font-weight: 500;
+      line-height: 1.25;
+      margin: 0 0 18px;
+      color: var(--text-primary);
+    }
+    .step-card h2 {
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 500;
+      margin: 28px 0 12px;
+      color: var(--text-primary);
+      padding-bottom: 6px;
+      border-bottom: 1px solid #f1f3f4;
+    }
+    .step-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 500;
+      margin: 20px 0 8px;
+      color: var(--text-primary);
+    }
+
+    p { margin: 0 0 14px; }
+    ul, ol { margin: 0 0 16px; padding-left: 22px; }
+    li { margin-bottom: 6px; }
+
+    code:not(pre code) {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      background: #f1f3f4;
+      color: #c5221f;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    /* Callouts (claat style) */
+    .callout {
+      padding: 15px 18px;
+      border-radius: 8px;
+      margin: 18px 0;
+      border-left: 4px solid var(--google-blue);
+      background: var(--google-blue-bg);
+      font-size: 0.94rem;
+    }
+    .callout.tip { border-left-color: var(--google-green); background: var(--google-green-bg); }
+    .callout.warning { border-left-color: var(--google-yellow); background: var(--google-yellow-bg); }
+    .callout.danger { border-left-color: var(--google-red); background: var(--google-red-bg); }
+    .callout strong.callout-title {
+      display: block;
+      font-family: var(--font-display);
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+
+    /* Code Blocks */
+    .code-wrap {
+      position: relative;
+      margin: 16px 0 22px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--code-bg);
+      border: 1px solid #2d333b;
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #161920;
+      border-bottom: 1px solid #2d333b;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #9aa0a6;
+    }
+    .copy-btn {
+      border: 1px solid #3c4043;
+      background: #282c34;
+      color: #e8eaed;
+      font-family: var(--font-body);
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .copy-btn:hover { background: var(--google-blue); border-color: var(--google-blue); }
+    .copy-btn.copied { background: var(--google-green); border-color: var(--google-green); }
+
+    pre {
+      margin: 0;
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      line-height: 1.6;
+      color: var(--code-text);
+    }
+
+    /* Syntax highlight helpers */
+    .kw { color: #ff7b72; }
+    .fn { color: #d2a8ff; }
+    .str { color: #a5d6ff; }
+    .cm { color: #8b949e; font-style: italic; }
+    .num { color: #79c0ff; }
+    .cls { color: #ffa657; }
+
+    /* Diagrams */
+    .diagram-box {
+      margin: 22px 0;
+      padding: 18px;
+      background: #fbfcfe;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    .diagram-caption {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      text-align: center;
+      margin-top: 10px;
+      font-style: italic;
+    }
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 16px 0 22px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid #e8eaed;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f3f4;
+      font-family: var(--font-display);
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* Cards Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin: 16px 0 22px;
+    }
+    .mini-card {
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 16px 18px;
+      background: #fff;
+    }
+    .mini-card.bad { border-top: 4px solid var(--google-red); }
+    .mini-card.good { border-top: 4px solid var(--google-green); }
+    .mini-card.blue { border-top: 4px solid var(--google-blue); }
+    .mini-card h4 {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+    }
+
+    /* Demo Chat Mockup */
+    .chat-demo {
+      background: #f8f9fa;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 14px 0 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 88%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--google-blue);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border-color);
+      border-bottom-left-radius: 3px;
+    }
+    .tool-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      background: var(--google-green-bg);
+      color: var(--google-green);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    /* Bottom Floating Navigation (claat style) */
+    .cl-fab-nav {
+      position: fixed;
+      bottom: 0;
+      left: var(--sidebar-w);
+      right: 0;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border-color);
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 30;
+    }
+
+    .nav-btn {
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding: 10px 22px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--google-blue);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .nav-btn:hover:not(:disabled) { background: var(--google-blue-bg); }
+    .nav-btn.primary {
+      background: var(--google-blue);
+      border-color: var(--google-blue);
+      color: #fff;
+      box-shadow: 0 1px 3px rgba(26, 115, 232, 0.35);
+    }
+    .nav-btn.primary:hover:not(:disabled) { background: var(--google-blue-dark); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .step-counter {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* Author Card */
+    .author-card {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #e8f0fe 0%, #e6f4ea 100%);
+      border: 1px solid #c6dafc;
+      margin-top: 24px;
+    }
+    .author-links { display: flex; flex-wrap: wrap; gap: 10px; }
+    .author-links a {
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--google-blue-dark);
+      border: 1px solid #c6dafc;
+    }
+    .author-links a:hover { background: var(--google-blue); color: #fff; border-color: var(--google-blue); }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .cl-sidebar { display: none; }
+      .menu-btn { display: inline-flex; }
+      .cl-main { margin-left: 0; padding: 18px 14px 96px; }
+      .cl-fab-nav { left: 0; padding: 12px 16px; }
+      .step-card { padding: 24px 20px 30px; }
+      .step-card h1 { font-size: 1.55rem; }
+      .time-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="cl-header">
+    <div class="cl-header-left">
+      <button class="menu-btn" id="drawer-open" aria-label="Open steps menu" aria-expanded="false" aria-controls="mobile-drawer">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 6h18v2H3V6zm0 5h18v2H3v-2zm0 5h18v2H3v-2z"/></svg>
+      </button>
+      <div class="brand-dot" aria-hidden="true">
+        <span class="b"></span><span class="r"></span><span class="y"></span><span class="g"></span>
+      </div>
+      <h1 class="cl-title">Build a RAG AI Agent from Scratch with Google ADK &amp; ChromaDB</h1>
+    </div>
+    <div class="cl-header-right">
+      <span class="time-badge" id="time-remaining" aria-live="polite">⏱ 25 min remaining</span>
+    </div>
+  </header>
+
+  <div class="progress-bar-track" role="progressbar" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1" id="progress-track">
+    <div class="progress-bar-fill" id="progress-fill"></div>
+  </div>
+
+  <!-- Mobile Navigation Drawer (<dialog>) -->
+  <dialog class="mobile-drawer" id="mobile-drawer" aria-label="Codelab steps navigation">
+    <div class="drawer-head">
+      <span>Codelab Steps</span>
+      <button class="drawer-close" id="drawer-close" aria-label="Close steps menu" autofocus>&times;</button>
+    </div>
+    <div class="drawer-body">
+      <ol class="step-list" id="mobile-step-list"></ol>
+    </div>
+  </dialog>
+
+  <div class="cl-layout">
+    <!-- Desktop Sidebar -->
+    <aside class="cl-sidebar" aria-label="Codelab steps">
+      <ol class="step-list" id="desktop-step-list"></ol>
+      <div class="sidebar-footer">
+        <strong>Author:</strong> Geeta Kakrani<br />
+        Google Developer Expert (AI/ML)<br />
+        <a href="https://youtube.com/@geetakakrani" target="_blank" rel="noopener">YouTube @geetakakrani</a> &middot;
+        <a href="https://github.com/geeta-gwalior" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </aside>
+
+    <!-- Main Codelab Steps -->
+    <main class="cl-main">
+
+      <!-- ==================== STEP 1 ==================== -->
+      <article class="step-card active" data-step="0" data-title="Overview & What You'll Build" data-mins="2">
+        <div class="step-kicker">Step 1 of 9 &middot; 2 min</div>
+        <h1>Build a RAG AI Agent from Scratch with Google ADK &amp; ChromaDB</h1>
+        <p>
+          Large Language Models (LLMs) like Gemini, GPT, and Claude know an astonishing amount about the public world — famous cafes in Bengaluru, global coffee recipes, and history.
+          <strong>Yet they know nothing about your private data</strong> — your cafe's custom 70-drink PDF menu, your company's 2027 HR leave policy, or your internal product docs.
+        </p>
+        <p>
+          In this hands-on Codelab, you will build <strong>CoffeeBot</strong> — a grounded, hallucination-resistant AI assistant for <em>CoffeeWorld Cafe</em> using
+          <strong>Retrieval-Augmented Generation (RAG)</strong>, <strong>ChromaDB</strong>, <strong>PyPDF</strong>, and <strong>Google Agent Development Kit (ADK)</strong>.
+        </p>
+
+        <div class="grid-2">
+          <div class="mini-card bad">
+            <h4>❌ Before RAG (<code>agent2</code>)</h4>
+            <p style="margin-bottom:0;">
+              <strong>User:</strong> "Where is CoffeeWorld located?"<br />
+              <strong>Bot:</strong> "I'm sorry, I don't have information about the physical location of CoffeeWorld."<br /><br />
+              <strong>User:</strong> "I'm feeling tired."<br />
+              <strong>Bot:</strong> Generic espresso/drip coffee guess (doesn't know your menu!).
+            </p>
+          </div>
+          <div class="mini-card good">
+            <h4>✅ After RAG (<code>rag_agent</code>)</h4>
+            <p style="margin-bottom:0;">
+              <strong>User:</strong> "Where is CoffeeWorld located?"<br />
+              <strong>Bot:</strong> "Indiranagar, Bengaluru, Karnataka — open daily 8:00 AM to 10:00 PM!"<br /><br />
+              <strong>User:</strong> "I'm feeling tired."<br />
+              <strong>Bot:</strong> "<strong>Ginger Energy Tea (₹149)</strong> — black tea, ginger, lemon &amp; honey, recommended for tired days!"
+            </p>
+          </div>
+        </div>
+
+        <h2>What you'll learn</h2>
+        <ul>
+          <li>Why pre-trained LLMs fail or <strong>hallucinate</strong> on private, custom, or recent data.</li>
+          <li>How <strong>RAG (Retrieval-Augmented Generation)</strong> works using the <em>Open-Book Exam</em> mental model.</li>
+          <li>How to extract text from a PDF, split it into <strong>overlapping chunks</strong>, generate <strong>384-dimensional embeddings</strong>, and store them in <strong>ChromaDB</strong>.</li>
+          <li>How to expose a <strong>semantic search</strong> function as a custom <strong>Google ADK tool</strong> (<code>search_menu</code>).</li>
+          <li>How to run and test your grounded AI agent live in the <strong>ADK Web UI</strong>.</li>
+        </ul>
+
+        <h2>Prerequisites</h2>
+        <ul>
+          <li>Python <strong>3.10+</strong> installed on your machine (macOS, Linux, or Windows).</li>
+          <li>A free <strong>Google Gemini API key</strong> from <a href="https://aistudio.google.com" target="_blank" rel="noopener">Google AI Studio</a>.</li>
+          <li>Basic familiarity with Python and VS Code (or any editor).</li>
+        </ul>
+
+        <div class="callout tip">
+          <strong class="callout-title">Series Context</strong>
+          This Codelab is part of the <strong>Google ADK Complete Course</strong> by Geeta Kakrani (GDE AI/ML). You can follow along line-by-line and adapt the exact same pattern to healthcare, banking, or enterprise HR knowledge bases.
+        </div>
+      </article>
+
+      <!-- ==================== STEP 2 ==================== -->
+      <article class="step-card" data-step="1" data-title="The Problem: Why Standard Agents Fail" data-mins="3">
+        <div class="step-kicker">Step 2 of 9 &middot; 3 min</div>
+        <h1>The Problem: Why Standard AI Agents Fail on Private Data</h1>
+        <p>
+          Imagine you open a specialty cafe called <strong>CoffeeWorld</strong> in Indiranagar, Bengaluru with a PDF menu of <strong>70 mood-based drinks</strong> — including <em>Ginger Energy Tea</em> for tired days and <em>Choco Chips Happiness Coffee</em> for heartbreak days.
+        </p>
+        <p>
+          If you build a basic Google ADK agent (<code>agent2/agent.py</code>) with just a Gemini model and instructions — <strong>without connecting your PDF menu</strong> — here is what that code looks like:
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>agent2/agent.py (Standard Agent — NO RAG)</span><button class="copy-btn">Copy</button></div>
+<pre><code><span class="kw">from</span> google.adk.agents.llm_agent <span class="kw">import</span> <span class="cls">Agent</span>
+
+root_agent = <span class="cls">Agent</span>(
+    model=<span class="str">'gemini-3.1-flash-lite'</span>,
+    name=<span class="str">'root_agent'</span>,
+    description=<span class="str">"CoffeeWorld AI assistant"</span>,
+    instruction=<span class="str">"""
+    You are CoffeeBot, a friendly assistant for CoffeeWorld Cafe.
+    Recommend drinks based on customer mood and preferences.
+    Include name, price and speciality.
+    Never invent menu information.
+    Do not make medical treatment claims.
+    If information is unavailable, say so.
+    """</span>,
+)</code></pre>
+        </div>
+
+        <h2>Why does this agent fail?</h2>
+        <p>
+          Even though Gemini is trained on massive public datasets, <strong>your private PDF was never in its training data</strong>. When asked about CoffeeWorld, only two things can happen:
+        </p>
+        <ol>
+          <li><strong>Refusal:</strong> A well-prompted model says <em>"I'm sorry, I don't have access to your menu."</em> — safe, but unhelpful.</li>
+          <li><strong>Hallucination:</strong> Without strict grounding, an LLM may answer with <strong>100% confidence yet completely fabricated prices, locations, or policies</strong> (e.g., guessing your company's 2027 paid leave policy!).</li>
+        </ol>
+
+        <!-- DIAGRAM 1: Closed-Book vs Open-Book -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 285" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison diagram: Standard LLM Closed-Book Exam versus RAG Open-Book Exam">
+            <defs>
+              <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d93025"/></marker>
+              <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#188038"/></marker>
+            </defs>
+            <!-- Left Panel: Standard LLM -->
+            <rect x="10" y="10" width="355" height="265" rx="12" fill="#fce8e6" stroke="#f28b82" stroke-width="1.5"/>
+            <text x="187" y="38" text-anchor="middle" font-family="Google Sans, Roboto, sans-serif" font-size="14" font-weight="700" fill="#c5221f">Standard LLM (Closed-Book Exam)</text>
+
+            <rect x="45" y="58" width="285" height="40" rx="8" fill="#ffffff" stroke="#f28b82"/>
+            <text x="187" y="82" text-anchor="middle" font-family="Roboto, sans-serif" font-size="12.5" fill="#202124">User: "I'm feeling tired. What's on the menu?"</text>
+
+            <line x1="187" y1="98" x2="187" y2="124" stroke="#d93025" stroke-width="2" marker-end="url(#arr-red)"/>
+
+            <rect x="75" y="128" width="225" height="48" rx="8" fill="#ffffff" stroke="#d93025" stroke-width="1.5"/>
+            <text x="187" y="149" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="13" font-weight="600" fill="#202124">Pre-Trained LLM Only</text>
+            <text x="187" y="167" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">Relies ONLY on static training memory</text>
+
+            <line x1="187" y1="176" x2="187" y2="202" stroke="#d93025" stroke-width="2" marker-end="url(#arr-red)"/>
+
+            <rect x="35" y="206" width="305" height="52" rx="8" fill="#ffffff" stroke="#d93025"/>
+            <text x="187" y="227" text-anchor="middle" font-family="Roboto, sans-serif" font-size="12" font-weight="600" fill="#c5221f">❌ "I don't have your menu" OR Hallucination</text>
+            <text x="187" y="246" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">Generic guesses, wrong prices, zero cafe knowledge</text>
+
+            <!-- Right Panel: RAG Agent -->
+            <rect x="395" y="10" width="355" height="265" rx="12" fill="#e6f4ea" stroke="#81c995" stroke-width="1.5"/>
+            <text x="572" y="38" text-anchor="middle" font-family="Google Sans, Roboto, sans-serif" font-size="14" font-weight="700" fill="#137333">RAG Agent (Open-Book Exam)</text>
+
+            <rect x="430" y="58" width="285" height="40" rx="8" fill="#ffffff" stroke="#81c995"/>
+            <text x="572" y="82" text-anchor="middle" font-family="Roboto, sans-serif" font-size="12.5" fill="#202124">User: "I'm feeling tired. What's on the menu?"</text>
+
+            <line x1="572" y1="98" x2="572" y2="122" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+
+            <rect x="415" y="126" width="145" height="52" rx="8" fill="#ffffff" stroke="#188038" stroke-width="1.5"/>
+            <text x="487" y="148" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="600" fill="#137333">1. Search PDF DB</text>
+            <text x="487" y="166" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">Retrieves top 3 chunks</text>
+
+            <line x1="560" y1="152" x2="584" y2="152" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+
+            <rect x="588" y="126" width="145" height="52" rx="8" fill="#ffffff" stroke="#1a73e8" stroke-width="1.5"/>
+            <text x="660" y="148" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="600" fill="#1a73e8">2. Gemini + Context</text>
+            <text x="660" y="166" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">Reads menu facts first</text>
+
+            <line x1="572" y1="178" x2="572" y2="202" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+
+            <rect x="420" y="206" width="305" height="52" rx="8" fill="#ffffff" stroke="#188038"/>
+            <text x="572" y="227" text-anchor="middle" font-family="Roboto, sans-serif" font-size="12" font-weight="600" fill="#137333">✅ "Ginger Energy Tea — ₹149 INR"</text>
+            <text x="572" y="246" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">Grounded in your exact PDF: ingredients &amp; specialty</text>
+          </svg>
+          <div class="diagram-caption">Diagram 1: Why a standard pre-trained LLM fails vs. how RAG grounds answers using your own data.</div>
+        </div>
+      </article>
+
+      <!-- ==================== STEP 3 ==================== -->
+      <article class="step-card" data-step="2" data-title="What is RAG? (Architecture Pipeline)" data-mins="3">
+        <div class="step-kicker">Step 3 of 9 &middot; 3 min</div>
+        <h1>What is RAG? (Retrieval-Augmented Generation)</h1>
+        <p>
+          Think of <strong>RAG</strong> like an <strong>open-book exam</strong>. Instead of expecting the AI to memorize every document in the world during training, we allow it to <em>look up the exact relevant pages</em> from your data store right before answering.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Letter</th><th>Term</th><th>What It Means in CoffeeBot</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>R</strong></td>
+                <td><strong>Retrieval</strong></td>
+                <td>Searching our vector database (<code>ChromaDB</code>) to find the top 3 menu chunks that match the user's mood or question.</td>
+              </tr>
+              <tr>
+                <td><strong>A</strong></td>
+                <td><strong>Augmented</strong></td>
+                <td>Injecting those retrieved menu chunks as <em>extra context</em> into the prompt alongside the customer's question.</td>
+              </tr>
+              <tr>
+                <td><strong>G</strong></td>
+                <td><strong>Generation</strong></td>
+                <td><strong>Gemini</strong> reads that retrieved context and generates a friendly, accurate, grounded response — with zero guesswork!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Complete End-to-End RAG Architecture</h2>
+        <p>Every production RAG system has <strong>two distinct phases</strong>:</p>
+        <ul>
+          <li><strong>Phase 1 — Offline Ingestion (<code>ingest.py</code>):</strong> Run once (or whenever your PDF updates) to extract text, chunk it, compute embeddings, and save them in ChromaDB.</li>
+          <li><strong>Phase 2 — Online Retrieval &amp; Generation (<code>agent.py</code>):</strong> Runs live on every user message via the <code>search_menu</code> tool.</li>
+        </ul>
+
+        <!-- DIAGRAM 2: Full RAG Pipeline -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 780 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="End-to-end RAG Architecture showing Phase 1 Ingestion and Phase 2 Live Query Pipeline">
+            <defs>
+              <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#1a73e8"/></marker>
+              <marker id="arr-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#5f6368"/></marker>
+            </defs>
+
+            <!-- Phase 1 Band -->
+            <rect x="10" y="10" width="760" height="145" rx="12" fill="#e8f0fe" stroke="#aecbfa" stroke-width="1.5"/>
+            <text x="26" y="34" font-family="Google Sans, sans-serif" font-size="13" font-weight="700" fill="#1557b0">PHASE 1: OFFLINE INGESTION (ingest.py — run once)</text>
+
+            <rect x="26" y="54" width="122" height="78" rx="8" fill="#fff" stroke="#1a73e8" stroke-width="1.5"/>
+            <text x="87" y="80" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#202124">1. PDF Menu</text>
+            <text x="87" y="98" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="10" fill="#5f6368">coffeeworld_</text>
+            <text x="87" y="112" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="10" fill="#5f6368">menu.pdf</text>
+
+            <line x1="148" y1="93" x2="174" y2="93" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+            <rect x="178" y="54" width="124" height="78" rx="8" fill="#fff" stroke="#1a73e8" stroke-width="1.5"/>
+            <text x="240" y="80" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#202124">2. PyPDF</text>
+            <text x="240" y="98" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">Extract all text</text>
+            <text x="240" y="114" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">page by page</text>
+
+            <line x1="302" y1="93" x2="328" y2="93" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+            <rect x="332" y="54" width="128" height="78" rx="8" fill="#fff" stroke="#1a73e8" stroke-width="1.5"/>
+            <text x="396" y="80" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#202124">3. Chunker</text>
+            <text x="396" y="98" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">100-word chunks</text>
+            <text x="396" y="114" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#188038">(20-word overlap)</text>
+
+            <line x1="460" y1="93" x2="486" y2="93" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+            <rect x="490" y="54" width="126" height="78" rx="8" fill="#fff" stroke="#f9ab00" stroke-width="1.8"/>
+            <text x="553" y="80" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#202124">4. Embeddings</text>
+            <text x="553" y="98" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">Text → 384-dim</text>
+            <text x="553" y="114" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">meaning vectors</text>
+
+            <line x1="616" y1="93" x2="640" y2="93" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)"/>
+
+            <rect x="644" y="54" width="112" height="78" rx="8" fill="#188038" stroke="#137333" stroke-width="1.5"/>
+            <text x="700" y="80" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#fff">5. ChromaDB</text>
+            <text x="700" y="98" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="10" fill="#e6f4ea">./chroma_db</text>
+            <text x="700" y="114" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10" fill="#e6f4ea">26 vectors stored</text>
+
+            <!-- Vertical Connector from ChromaDB to Phase 2 -->
+            <line x1="700" y1="132" x2="700" y2="210" stroke="#188038" stroke-width="2.2" stroke-dasharray="5,4"/>
+
+            <!-- Phase 2 Band -->
+            <rect x="10" y="175" width="760" height="162" rx="12" fill="#e6f4ea" stroke="#81c995" stroke-width="1.5"/>
+            <text x="26" y="199" font-family="Google Sans, sans-serif" font-size="13" font-weight="700" fill="#137333">PHASE 2: LIVE RETRIEVAL &amp; GENERATION (rag_agent/agent.py — every chat turn)</text>
+
+            <rect x="26" y="218" width="130" height="96" rx="8" fill="#fff" stroke="#188038" stroke-width="1.5"/>
+            <text x="91" y="244" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#202124">User Query</text>
+            <text x="91" y="266" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">"I am feeling</text>
+            <text x="91" y="282" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">tired today"</text>
+
+            <line x1="156" y1="266" x2="184" y2="266" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+
+            <rect x="188" y="218" width="160" height="96" rx="8" fill="#fff" stroke="#188038" stroke-width="1.5"/>
+            <text x="268" y="242" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#137333">search_menu() Tool</text>
+            <text x="268" y="262" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">1. Embeds user query</text>
+            <text x="268" y="278" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">2. Semantic search in DB</text>
+            <text x="268" y="294" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">3. Returns top 3 chunks</text>
+
+            <line x1="348" y1="266" x2="376" y2="266" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+
+            <rect x="380" y="218" width="170" height="96" rx="8" fill="#fff" stroke="#1a73e8" stroke-width="1.8"/>
+            <text x="465" y="242" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#1a73e8">Gemini + Google ADK</text>
+            <text x="465" y="262" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">Augmented Prompt:</text>
+            <text x="465" y="278" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#202124">System Rules + Query</text>
+            <text x="465" y="294" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#137333">+ Top 3 Menu Chunks</text>
+
+            <line x1="550" y1="266" x2="578" y2="266" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+
+            <rect x="582" y="218" width="174" height="96" rx="8" fill="#1a73e8" stroke="#1557b0" stroke-width="1.5"/>
+            <text x="669" y="244" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#fff">Grounded Answer</text>
+            <text x="669" y="266" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#e8f0fe">Ginger Energy Tea</text>
+            <text x="669" y="283" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#e8f0fe">₹149 · Black tea, ginger,</text>
+            <text x="669" y="299" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#e8f0fe">lemon &amp; honey</text>
+          </svg>
+          <div class="diagram-caption">Diagram 2: Complete two-phase RAG architecture — Offline Ingestion (ingest.py) + Live Retrieval &amp; Generation (agent.py).</div>
+        </div>
+      </article>
+
+      <!-- ==================== STEP 4 ==================== -->
+      <article class="step-card" data-step="3" data-title="Deep Dive: Chunking, Embeddings & Vector DB" data-mins="4">
+        <div class="step-kicker">Step 4 of 9 &middot; 4 min</div>
+        <h1>Deep Dive: PDF → Chunking → Embeddings → Vector DB</h1>
+
+        <h2>1. Why can't we send the entire PDF every time?</h2>
+        <p>
+          Your PDF might have 7 pages today, or <strong>1,000 pages</strong> in an enterprise app. Sending the full document on every single chat message causes three big problems:
+        </p>
+        <ul>
+          <li><strong>High Token Usage &amp; Cost:</strong> You pay for thousands of irrelevant words on every question.</li>
+          <li><strong>High Latency:</strong> Processing huge prompts makes the chatbot noticeably slower.</li>
+          <li><strong>Lower Accuracy ("Lost in the Middle"):</strong> LLMs perform much better when given 3 laser-focused paragraphs than 100 noisy pages.</li>
+        </ul>
+
+        <h2>2. Sliding-Window Chunking (with 20-Word Overlap)</h2>
+        <p>
+          Instead of sending the whole PDF, we split the extracted text into small pieces called <strong>chunks</strong>. Look closely at the clever trick in our <code>ingest.py</code>:
+        </p>
+        <p>
+          <code>for i in range(0, len(words), 80): chunk = " ".join(words[i:i + 100])</code>
+        </p>
+        <p>
+          Each chunk is <strong>100 words long</strong>, and the window moves forward by <strong>80 words</strong> — creating a <strong>20-word overlap</strong> between neighboring chunks so a drink's name and price never get sliced apart!
+        </p>
+
+        <!-- DIAGRAM 3: Sliding Window Chunking -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sliding window chunking diagram showing 100-word chunks with 20-word overlap">
+            <text x="380" y="24" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="14" font-weight="700" fill="#202124">Sliding-Window Chunking: 100-Word Chunks with 20-Word Overlap</text>
+
+            <!-- Full PDF Word Stream -->
+            <rect x="20" y="42" width="720" height="36" rx="6" fill="#f1f3f4" stroke="#bdc1c6"/>
+            <text x="380" y="65" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="12" fill="#3c4043">Full PDF Word Stream: words[0]  ...  words[80]  ...  words[100]  ...  words[160]  ...  words[180]  ...  words[260]</text>
+
+            <!-- Chunk 0 -->
+            <rect x="20" y="96" width="260" height="44" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.8"/>
+            <text x="150" y="116" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12.5" font-weight="700" fill="#1557b0">chunk_0: words[0 : 100]</text>
+            <text x="150" y="132" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">100 words</text>
+
+            <!-- Overlap 1 highlight -->
+            <rect x="225" y="96" width="55" height="96" rx="4" fill="#fbbc04" fill-opacity="0.28" stroke="#f9ab00" stroke-dasharray="4,3"/>
+            <text x="252" y="208" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" font-weight="700" fill="#b06000">20-word</text>
+            <text x="252" y="221" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" font-weight="700" fill="#b06000">overlap</text>
+
+            <!-- Chunk 1 -->
+            <rect x="225" y="148" width="260" height="44" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.8"/>
+            <text x="355" y="168" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12.5" font-weight="700" fill="#137333">chunk_1: words[80 : 180]</text>
+            <text x="355" y="184" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">Steps by 80 (stride = 80)</text>
+
+            <!-- Overlap 2 highlight -->
+            <rect x="430" y="148" width="55" height="44" rx="4" fill="#fbbc04" fill-opacity="0.28" stroke="#f9ab00" stroke-dasharray="4,3"/>
+
+            <!-- Chunk 2 -->
+            <rect x="430" y="96" width="260" height="44" rx="8" fill="#fce8e6" stroke="#d93025" stroke-width="1.8"/>
+            <text x="560" y="116" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12.5" font-weight="700" fill="#c5221f">chunk_2: words[160 : 260]</text>
+            <text x="560" y="132" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#5f6368">Preserves boundary context</text>
+
+            <text x="722" y="122" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="16" font-weight="700" fill="#5f6368">... × 26</text>
+          </svg>
+          <div class="diagram-caption">Diagram 3: Sliding-window chunking preserves sentence &amp; menu context across chunk boundaries.</div>
+        </div>
+
+        <h2>3. Embeddings &amp; Semantic Search</h2>
+        <p>
+          An <strong>embedding</strong> is a vector — a list of numbers (in ChromaDB's default model, <strong>384 floating-point numbers</strong>) that represents the <em>meaning</em> of a piece of text.
+          Texts with similar meanings land close together in vector space — even if they don't share exact keywords!
+        </p>
+
+        <!-- DIAGRAM 4: Semantic Vector Space -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2D semantic vector space showing user queries clustering near semantically matching drinks">
+            <!-- Axes -->
+            <rect x="16" y="14" width="728" height="236" rx="10" fill="#ffffff" stroke="#dadce0"/>
+            <line x1="60" y1="220" x2="710" y2="220" stroke="#bdc1c6" stroke-width="1.5"/>
+            <line x1="60" y1="220" x2="60" y2="34" stroke="#bdc1c6" stroke-width="1.5"/>
+            <text x="385" y="242" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11.5" fill="#5f6368">Embedding Space Dimension A (384 dimensions projected to 2D)</text>
+            <text x="32" y="130" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11.5" fill="#5f6368" transform="rotate(-90 32 130)">Dimension B</text>
+
+            <!-- Cluster 1: Energy / Tired -->
+            <ellipse cx="220" cy="95" rx="125" ry="52" fill="#e6f4ea" stroke="#81c995" stroke-dasharray="5,4"/>
+            <text x="220" y="57" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="11.5" font-weight="700" fill="#137333">Energy &amp; Fatigue Cluster</text>
+            <circle cx="170" cy="92" r="7" fill="#188038"/>
+            <text x="184" y="88" font-family="Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#202124">Ginger Energy Tea (₹149)</text>
+            <text x="184" y="102" font-family="Roboto Mono, monospace" font-size="9.5" fill="#5f6368">[0.028, -0.041, 0.078, ...]</text>
+
+            <circle cx="155" cy="126" r="7" fill="#1a73e8"/>
+            <text x="169" y="130" font-family="Roboto, sans-serif" font-size="11.5" font-weight="700" fill="#1a73e8">Query: "I'm feeling tired"</text>
+            <line x1="158" y1="120" x2="167" y2="99" stroke="#1a73e8" stroke-width="2" stroke-dasharray="3,2"/>
+
+            <!-- Cluster 2: Comfort / Heartbreak -->
+            <ellipse cx="555" cy="100" rx="135" ry="54" fill="#fce8e6" stroke="#f28b82" stroke-dasharray="5,4"/>
+            <text x="555" y="61" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="11.5" font-weight="700" fill="#c5221f">Comfort &amp; Mood-Lift Cluster</text>
+            <circle cx="485" cy="94" r="7" fill="#d93025"/>
+            <text x="498" y="91" font-family="Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#202124">Choco Chips Happiness Coffee</text>
+            <text x="498" y="105" font-family="Roboto Mono, monospace" font-size="9.5" fill="#5f6368">[-0.022, -0.035, 0.015, ...]</text>
+
+            <circle cx="475" cy="130" r="7" fill="#1a73e8"/>
+            <text x="489" y="134" font-family="Roboto, sans-serif" font-size="11.5" font-weight="700" fill="#1a73e8">Query: "Someone broke my heart"</text>
+            <line x1="477" y1="123" x2="483" y2="101" stroke="#1a73e8" stroke-width="2" stroke-dasharray="3,2"/>
+
+            <!-- Cluster 3: Cafe Info -->
+            <ellipse cx="370" cy="186" rx="145" ry="26" fill="#fef7e0" stroke="#fdd663" stroke-dasharray="5,4"/>
+            <circle cx="255" cy="186" r="6" fill="#f9ab00"/>
+            <text x="268" y="190" font-family="Roboto, sans-serif" font-size="11.5" font-weight="600" fill="#202124">Location: Indiranagar, Bengaluru (8 AM–10 PM)</text>
+          </svg>
+          <div class="diagram-caption">Diagram 4: Semantic search matches meaning, not exact keywords — "tired" lands right next to "Ginger Energy Tea".</div>
+        </div>
+
+        <h2>4. Choosing a Vector Database: ChromaDB vs. Production Options</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Vector DB</th><th>Best For</th><th>Why / When to Use</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>ChromaDB</strong> (Used here ✅)</td>
+                <td>Local dev, prototypes, small-to-medium apps</td>
+                <td>Zero server setup, built-in <code>DefaultEmbeddingFunction</code>, persists directly to a local <code>./chroma_db</code> folder.</td>
+              </tr>
+              <tr>
+                <td><strong>Pinecone / Qdrant / Weaviate</strong></td>
+                <td>Managed SaaS &amp; multi-million vector scale</td>
+                <td>Cloud-hosted, horizontal scaling, advanced metadata filtering.</td>
+              </tr>
+              <tr>
+                <td><strong>Vertex AI Vector Search / AlloyDB</strong></td>
+                <td>Enterprise Google Cloud production</td>
+                <td>IAM security, VPC isolation, native integration with Gemini &amp; Google Cloud.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- ==================== STEP 5 ==================== -->
+      <article class="step-card" data-step="4" data-title="Project Setup & Folder Structure" data-mins="2">
+        <div class="step-kicker">Step 5 of 9 &middot; 2 min</div>
+        <h1>Project Setup &amp; Folder Structure</h1>
+        <p>Let's set up a clean Python virtual environment, install all required packages, and scaffold our Google ADK agent.</p>
+
+        <h2>1. Create project folder &amp; virtual environment</h2>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Terminal (macOS / Linux)</span><button class="copy-btn">Copy</button></div>
+<pre><code>mkdir coffeebot-rag &amp;&amp; cd coffeebot-rag
+python3 -m venv venv
+source venv/bin/activate   <span class="cm"># On Windows: venv\Scripts\activate</span></code></pre>
+        </div>
+
+        <h2>2. Install required libraries</h2>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+<pre><code>pip install google-adk chromadb pypdf google-genai python-dotenv</code></pre>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Package</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>google-adk</code></td><td>Google Agent Development Kit — defines <code>Agent</code>, tools, and runs <code>adk web</code>.</td></tr>
+              <tr><td><code>chromadb</code></td><td>Local persistent vector database + built-in <code>DefaultEmbeddingFunction</code>.</td></tr>
+              <tr><td><code>pypdf</code></td><td>Reads <code>coffeeworld_menu.pdf</code> and extracts text from every page.</td></tr>
+              <tr><td><code>google-genai</code> &amp; <code>python-dotenv</code></td><td>Gemini model SDK &amp; automatic loading of <code>GOOGLE_API_KEY</code> from <code>.env</code>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>3. Scaffold the ADK agent &amp; add your PDF</h2>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+<pre><code>adk create rag_agent
+mkdir data
+<span class="cm"># Copy your PDF menu into data/coffeeworld_menu.pdf</span></code></pre>
+        </div>
+
+        <p>Open <code>rag_agent/.env</code> and verify your Gemini API key is configured:</p>
+        <div class="code-wrap">
+          <div class="code-bar"><span>rag_agent/.env</span><button class="copy-btn">Copy</button></div>
+<pre><code>GOOGLE_GENAI_USE_VERTEXAI=FALSE
+GOOGLE_API_KEY=your_gemini_api_key_here</code></pre>
+        </div>
+
+        <!-- DIAGRAM 5: Folder Structure -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 740 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Project directory tree for coffeebot-rag showing data, ingest.py, chroma_db, and rag_agent">
+            <rect x="18" y="14" width="704" height="202" rx="10" fill="#1e222a" stroke="#3c4043"/>
+            <text x="42" y="44" font-family="Roboto Mono, monospace" font-size="13.5" font-weight="700" fill="#79c0ff">coffeebot-rag/</text>
+            <text x="42" y="70" font-family="Roboto Mono, monospace" font-size="13" fill="#e6edf3">├── data/</text>
+            <text x="42" y="92" font-family="Roboto Mono, monospace" font-size="13" fill="#a5d6ff">│   └── coffeeworld_menu.pdf   <tspan fill="#8b949e">← Your 70-drink private PDF knowledge source</tspan></text>
+            <text x="42" y="114" font-family="Roboto Mono, monospace" font-size="13" fill="#ffa657">├── ingest.py                  <tspan fill="#8b949e">← Phase 1 script: PDF → Chunks → Embeddings → ChromaDB</tspan></text>
+            <text x="42" y="136" font-family="Roboto Mono, monospace" font-size="13" fill="#7ee787">├── chroma_db/                 <tspan fill="#8b949e">← Auto-created when you run python ingest.py</tspan></text>
+            <text x="42" y="158" font-family="Roboto Mono, monospace" font-size="13" fill="#e6edf3">└── rag_agent/                 <tspan fill="#8b949e">← Created by `adk create rag_agent`</tspan></text>
+            <text x="42" y="180" font-family="Roboto Mono, monospace" font-size="13" fill="#e6edf3">    ├── __init__.py &amp; .env     <tspan fill="#8b949e">← Package init + GOOGLE_API_KEY</tspan></text>
+            <text x="42" y="202" font-family="Roboto Mono, monospace" font-size="13" fill="#d2a8ff">    └── agent.py               <tspan fill="#8b949e">← Phase 2: search_menu tool + Gemini ADK Agent</tspan></text>
+          </svg>
+          <div class="diagram-caption">Diagram 5: Complete Google ADK + ChromaDB project layout.</div>
+        </div>
+      </article>
+
+      <!-- ==================== STEP 6 ==================== -->
+      <article class="step-card" data-step="5" data-title="Code: Ingestion Pipeline (ingest.py)" data-mins="4">
+        <div class="step-kicker">Step 6 of 9 &middot; 4 min</div>
+        <h1>Building the Ingestion Pipeline (<code>ingest.py</code>)</h1>
+        <p>
+          Create <code>ingest.py</code> in your project root. This script reads your PDF, creates overlapping chunks, converts them into 384-dimensional vectors, and persists them inside <code>./chroma_db</code>.
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>ingest.py (Full Code)</span><button class="copy-btn">Copy</button></div>
+<pre><code><span class="kw">import</span> chromadb
+<span class="kw">from</span> pypdf <span class="kw">import</span> <span class="cls">PdfReader</span>
+<span class="kw">from</span> chromadb.utils.embedding_functions <span class="kw">import</span> <span class="cls">DefaultEmbeddingFunction</span>
+
+
+<span class="cm"># 1. Read PDF</span>
+reader = <span class="cls">PdfReader</span>(<span class="str">"data/coffeeworld_menu.pdf"</span>)
+
+text = <span class="str">""</span>
+
+<span class="kw">for</span> page <span class="kw">in</span> reader.pages:
+    text += (page.<span class="fn">extract_text</span>() <span class="kw">or</span> <span class="str">""</span>) + <span class="str">"\n"</span>
+
+
+<span class="cm"># 2. Create chunks (100 words each, 20-word overlap)</span>
+words = text.<span class="fn">split</span>()
+
+chunks = []
+
+<span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">0</span>, <span class="fn">len</span>(words), <span class="num">80</span>):
+    chunk = <span class="str">" "</span>.<span class="fn">join</span>(words[i:i + <span class="num">100</span>])
+    chunks.<span class="fn">append</span>(chunk)
+
+
+<span class="cm"># 3. Convert chunks into numerical vectors</span>
+embedding_model = <span class="cls">DefaultEmbeddingFunction</span>()
+
+embeddings = <span class="fn">embedding_model</span>(chunks)
+
+<span class="fn">print</span>(<span class="str">"Total chunks:"</span>, <span class="fn">len</span>(chunks))
+<span class="fn">print</span>(<span class="str">"First embedding:"</span>, embeddings[<span class="num">0</span>])
+<span class="fn">print</span>(<span class="str">"Dimensions:"</span>, <span class="fn">len</span>(embeddings[<span class="num">0</span>]))
+
+
+<span class="cm"># 4. Create vector database</span>
+db = chromadb.<span class="cls">PersistentClient</span>(path=<span class="str">"./chroma_db"</span>)
+
+collection = db.<span class="fn">get_or_create_collection</span>(
+    name=<span class="str">"coffee_menu"</span>
+)
+
+
+<span class="cm"># 5. Store chunks and embeddings</span>
+collection.<span class="fn">upsert</span>(
+    ids=[<span class="str">f"chunk_{i}"</span> <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="fn">len</span>(chunks))],
+    documents=chunks,
+    embeddings=embeddings
+)
+
+<span class="fn">print</span>(<span class="str">"Knowledge base is ready!"</span>)</code></pre>
+        </div>
+
+        <h2>Line-by-Line Code Explanation</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Section / Line</th><th>Exact Meaning &amp; Why It Matters</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>PdfReader("data/coffeeworld_menu.pdf")</code></td>
+                <td>Loads the PDF file. The <code>for page in reader.pages</code> loop extracts text from every page, safely falling back to <code>""</code> if a page is blank.</td>
+              </tr>
+              <tr>
+                <td><code>words = text.split()</code></td>
+                <td>Splits the entire PDF string into a Python list of individual words so we can slice exact word windows.</td>
+              </tr>
+              <tr>
+                <td><code>range(0, len(words), 80)</code> &amp; <code>words[i:i + 100]</code></td>
+                <td><strong>Sliding window:</strong> Takes <strong>100 words</strong> per chunk and advances by <strong>80 words</strong>, giving a <strong>20-word overlap</strong> so drink names, prices, and descriptions never split awkwardly.</td>
+              </tr>
+              <tr>
+                <td><code>DefaultEmbeddingFunction()</code></td>
+                <td>ChromaDB's built-in local embedding model (<code>all-MiniLM-L6-v2</code>). Converts each text chunk into a <strong>384-dimensional vector</strong> representing its semantic meaning.</td>
+              </tr>
+              <tr>
+                <td><code>PersistentClient(path="./chroma_db")</code></td>
+                <td>Creates a local SQLite + vector index on disk inside <code>./chroma_db</code> so your embeddings survive restarts and can be loaded by <code>agent.py</code>.</td>
+              </tr>
+              <tr>
+                <td><code>get_or_create_collection(name="coffee_menu")</code></td>
+                <td>Think of a <em>collection</em> like a table in SQL. It safely opens <code>coffee_menu</code> if it exists, or creates it if it's new.</td>
+              </tr>
+              <tr>
+                <td><code>collection.upsert(...)</code></td>
+                <td>Inserts (or updates if the same <code>chunk_0</code> ID already exists) the IDs, original text chunks, and their 384-dim vectors. Much safer than <code>.add()</code> when re-running!</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>Run <code>ingest.py</code></h2>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+<pre><code>python ingest.py</code></pre>
+        </div>
+        <div class="code-wrap">
+          <div class="code-bar"><span>Expected Output</span><button class="copy-btn">Copy</button></div>
+<pre><code>Total chunks: 26
+First embedding: [ 2.82820463e-02 -4.17680405e-02  7.81291537e-03 ... ]
+Dimensions: 384
+Knowledge base is ready!</code></pre>
+        </div>
+
+        <div class="callout info">
+          <strong class="callout-title">Note on Chunk Count</strong>
+          Your total chunk count depends on your PDF length. Our 7–8 page CoffeeWorld menu produced <strong>26 chunks</strong>. Larger enterprise PDFs may produce hundreds or thousands of chunks — the exact same code scales cleanly!
+        </div>
+      </article>
+
+      <!-- ==================== STEP 7 ==================== -->
+      <article class="step-card" data-step="6" data-title="Code: RAG Agent & Tool (agent.py)" data-mins="4">
+        <div class="step-kicker">Step 7 of 9 &middot; 4 min</div>
+        <h1>Building the RAG Agent (<code>rag_agent/agent.py</code>)</h1>
+        <p>
+          Now we connect our persisted <code>chroma_db</code> vector store to a <strong>Google ADK Agent</strong> by writing a Python function <code>search_menu(query: str) -&gt; str</code> and passing it in <code>tools=[search_menu]</code>.
+        </p>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>rag_agent/agent.py (Full Code)</span><button class="copy-btn">Copy</button></div>
+<pre><code><span class="kw">from</span> google.adk.agents <span class="kw">import</span> <span class="cls">Agent</span>
+<span class="kw">import</span> chromadb
+
+
+db = chromadb.<span class="cls">PersistentClient</span>(path=<span class="str">"./chroma_db"</span>)
+
+collection = db.<span class="fn">get_collection</span>(<span class="str">"coffee_menu"</span>)
+
+
+<span class="cm"># User-defined RAG function</span>
+<span class="kw">def</span> <span class="fn">search_menu</span>(query: str) -&gt; str:
+    <span class="str">"""
+    Search CoffeeWorld's menu for drinks,
+    prices, specialities and cafe information.
+
+    Args:
+        query: Customer's question or preference.
+    """</span>
+
+    results = collection.<span class="fn">query</span>(
+        query_texts=[query],
+        n_results=<span class="num">3</span>
+    )
+
+    <span class="kw">return</span> <span class="str">"\n\n"</span>.<span class="fn">join</span>(results[<span class="str">"documents"</span>][<span class="num">0</span>])
+
+
+<span class="cm"># ADK Agent</span>
+root_agent = <span class="cls">Agent</span>(
+    name=<span class="str">"rag_agent"</span>,
+    model=<span class="str">"gemini-3.5-flash-lite"</span>,
+    description=<span class="str">"CoffeeWorld AI assistant"</span>,
+    instruction=<span class="str">"""
+    You are CoffeeBot, a friendly assistant
+    for CoffeeWorld Cafe.
+
+    Always use the search_menu tool to find
+    relevant information.
+
+    Recommend drinks based on customer mood
+    and preferences.
+
+    Include name, price and speciality.
+
+    Never invent menu information.
+    Do not make medical treatment claims.
+
+    If information is unavailable, say so.
+    """</span>,
+    tools=[search_menu]
+)</code></pre>
+        </div>
+
+        <h2>Line-by-Line Code Explanation</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Code Block</th><th>Exact Meaning &amp; Why It Matters</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>db = chromadb.PersistentClient(path="./chroma_db")</code></td>
+                <td>Opens the exact <code>chroma_db</code> folder created by <code>ingest.py</code> and loads the <code>coffee_menu</code> collection.</td>
+              </tr>
+              <tr>
+                <td><code>def search_menu(query: str) -&gt; str:</code> + Docstring</td>
+                <td><strong>Critical ADK concept:</strong> Google ADK automatically converts your Python function's <em>name, type hints, and docstring</em> into a tool schema! Gemini reads this docstring to decide <strong>when</strong> to call <code>search_menu</code> and <strong>what query string</strong> to pass.</td>
+              </tr>
+              <tr>
+                <td><code>collection.query(query_texts=[query], n_results=3)</code></td>
+                <td>Automatically converts the customer's <code>query</code> into a 384-dim embedding using the same embedding model, runs <strong>semantic search</strong>, and retrieves the <strong>top 3 most relevant chunks</strong>.</td>
+              </tr>
+              <tr>
+                <td><code>"\n\n".join(results["documents"][0])</code></td>
+                <td>Combines the 3 retrieved text chunks into one clean context string and returns it back to Gemini.</td>
+              </tr>
+              <tr>
+                <td><code>instruction="""..."""</code></td>
+                <td><strong>Anti-hallucination guardrails:</strong> Forces the agent to <em>always</em> call <code>search_menu</code>, include exact name/price/speciality, never invent menu data, and avoid medical claims.</td>
+              </tr>
+              <tr>
+                <td><code>tools=[search_menu]</code></td>
+                <td>Registers our RAG function as a callable tool on the Google ADK agent.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- DIAGRAM 6: Live ADK Tool Calling Sequence -->
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sequence flow of how Google ADK calls search_menu and ChromaDB to answer a user question">
+            <!-- Actors -->
+            <rect x="20" y="14" width="110" height="34" rx="6" fill="#e8f0fe" stroke="#1a73e8"/>
+            <text x="75" y="36" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#1557b0">User (ADK Web)</text>
+
+            <rect x="225" y="14" width="130" height="34" rx="6" fill="#e8f0fe" stroke="#1a73e8"/>
+            <text x="290" y="36" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#1557b0">Gemini (rag_agent)</text>
+
+            <rect x="445" y="14" width="125" height="34" rx="6" fill="#e6f4ea" stroke="#188038"/>
+            <text x="507" y="36" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#137333">search_menu()</text>
+
+            <rect x="635" y="14" width="105" height="34" rx="6" fill="#fef7e0" stroke="#f9ab00"/>
+            <text x="687" y="36" text-anchor="middle" font-family="Google Sans, sans-serif" font-size="12" font-weight="700" fill="#b06000">ChromaDB</text>
+
+            <!-- Lifelines -->
+            <line x1="75" y1="48" x2="75" y2="205" stroke="#dadce0" stroke-dasharray="4,4"/>
+            <line x1="290" y1="48" x2="290" y2="205" stroke="#dadce0" stroke-dasharray="4,4"/>
+            <line x1="507" y1="48" x2="507" y2="205" stroke="#dadce0" stroke-dasharray="4,4"/>
+            <line x1="687" y1="48" x2="687" y2="205" stroke="#dadce0" stroke-dasharray="4,4"/>
+
+            <!-- Step 1 -->
+            <line x1="75" y1="76" x2="282" y2="76" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)"/>
+            <text x="180" y="70" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" fill="#202124">1. "I am feeling tired"</text>
+
+            <!-- Step 2 -->
+            <line x1="290" y1="106" x2="499" y2="106" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+            <text x="398" y="100" text-anchor="middle" font-family="Roboto Mono, monospace" font-size="10.5" fill="#137333">2. tool_call: search_menu("tired")</text>
+
+            <!-- Step 3 -->
+            <line x1="507" y1="132" x2="679" y2="132" stroke="#188038" stroke-width="2" marker-end="url(#arr-green)"/>
+            <text x="595" y="126" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#5f6368">3. Vector similarity (top 3)</text>
+
+            <!-- Step 4 -->
+            <line x1="687" y1="160" x2="298" y2="160" stroke="#188038" stroke-width="2" stroke-dasharray="5,3" marker-end="url(#arr-green)"/>
+            <text x="495" y="154" text-anchor="middle" font-family="Roboto, sans-serif" font-size="10.5" fill="#137333">4. Returns Ginger Energy Tea chunk (₹149, ingredients)</text>
+
+            <!-- Step 5 -->
+            <line x1="290" y1="190" x2="83" y2="190" stroke="#1a73e8" stroke-width="2" marker-end="url(#arr-blue)"/>
+            <text x="185" y="184" text-anchor="middle" font-family="Roboto, sans-serif" font-size="11" font-weight="600" fill="#1557b0">5. Grounded recommendation!</text>
+          </svg>
+          <div class="diagram-caption">Diagram 6: Live tool-calling sequence inside Google ADK when a customer messages CoffeeBot.</div>
+        </div>
+
+        <div class="callout warning">
+          <strong class="callout-title">Working Directory Reminder</strong>
+          Notice <code>path="./chroma_db"</code> is relative to where you run <code>adk web</code>. Always run both <code>python ingest.py</code> and <code>adk web</code> from the <strong>project root folder</strong> (<code>coffeebot-rag/</code>) so <code>agent.py</code> finds <code>./chroma_db</code>!
+        </div>
+      </article>
+
+      <!-- ==================== STEP 8 ==================== -->
+      <article class="step-card" data-step="7" data-title="Run & Test CoffeeBot Live (adk web)" data-mins="3">
+        <div class="step-kicker">Step 8 of 9 &middot; 3 min</div>
+        <h1>Run &amp; Test CoffeeBot Live with <code>adk web</code></h1>
+        <p>Start the interactive Google ADK Developer UI from your project root folder:</p>
+
+        <div class="code-wrap">
+          <div class="code-bar"><span>Terminal</span><button class="copy-btn">Copy</button></div>
+<pre><code>adk web</code></pre>
+        </div>
+
+        <p>Open the local URL shown in your terminal (usually <code>http://127.0.0.1:8000</code>), select <strong><code>rag_agent</code></strong> from the top-left dropdown, and test all 3 prompts!</p>
+
+        <h2>Live Test Prompts &amp; Grounded Responses</h2>
+
+        <div class="chat-demo">
+          <div class="msg user">Where is it?</div>
+          <div class="msg bot">
+            <span class="tool-pill">✓ Tool Called: search_menu("CoffeeWorld location address")</span><br />
+            CoffeeWorld is located in <strong>Indiranagar, Bengaluru, Karnataka, India</strong>, and we are open daily from <strong>8:00 AM to 10:00 PM</strong>, including weekends!
+          </div>
+
+          <div class="msg user">I am feeling tired</div>
+          <div class="msg bot">
+            <span class="tool-pill">✓ Tool Called: search_menu("tired energy drink")</span><br />
+            I recommend our <strong>Ginger Energy Tea</strong>!<br />
+            &bull; <strong>Price:</strong> ₹149 INR<br />
+            &bull; <strong>Ingredients:</strong> Black tea, ginger, lemon, honey<br />
+            &bull; <strong>Speciality:</strong> Recommended for tired days.
+          </div>
+
+          <div class="msg user">Someone broke my heart</div>
+          <div class="msg bot">
+            <span class="tool-pill">✓ Tool Called: search_menu("heartbreak comfort mood")</span><br />
+            I'm so sorry to hear that! You deserve a little extra comfort and sweetness. Try our <strong>Choco Chips Happiness Coffee</strong> — espresso, milk, and rich chocolate, crafted specifically for heartbreak, low mood, and bad days.
+          </div>
+        </div>
+
+        <h2>Before vs. After Comparison</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Prompt</th><th><code>agent2</code> (No RAG)</th><th><code>rag_agent</code> (With RAG + ChromaDB)</th></tr></thead>
+            <tbody>
+              <tr>
+                <td>"Where is it?"</td>
+                <td>❌ "I don't have information about CoffeeWorld's address."</td>
+                <td>✅ Indiranagar, Bengaluru · 8:00 AM – 10:00 PM daily</td>
+              </tr>
+              <tr>
+                <td>"I am feeling tired"</td>
+                <td>❌ Generic espresso/cold brew question</td>
+                <td>✅ Ginger Energy Tea (₹149) with exact ingredients</td>
+              </tr>
+              <tr>
+                <td>"Someone broke my heart"</td>
+                <td>❌ Generic sympathy with no menu item</td>
+                <td>✅ Choco Chips Happiness Coffee from your PDF menu</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- ==================== STEP 9 ==================== -->
+      <article class="step-card" data-step="8" data-title="Congratulations & Next Steps" data-mins="1">
+        <div class="step-kicker">Step 9 of 9 &middot; 1 min</div>
+        <h1>🎉 Congratulations! You Built a Grounded RAG Agent</h1>
+        <p>
+          You just went from a hallucinating / clueless base agent to a <strong>fully grounded, semantic-search RAG assistant</strong> using <strong>Google ADK</strong>, <strong>ChromaDB</strong>, <strong>PyPDF</strong>, and <strong>Gemini</strong>.
+        </p>
+
+        <h2>Real-World Enterprise Use Cases (Same Architecture!)</h2>
+        <p>Swap <code>coffeeworld_menu.pdf</code> for your organization's documents and the exact same pattern powers:</p>
+        <ul>
+          <li><strong>Enterprise HR Bot:</strong> Answer exact questions like <em>"How many paid leaves do we have in 2027?"</em> grounded in your company handbook.</li>
+          <li><strong>Healthcare Support:</strong> Search clinic guidelines, appointment policies, and pre-visit checklists safely without making medical claims.</li>
+          <li><strong>Banking &amp; FinTech:</strong> Ground customer support on exact loan terms, interest tiers, and compliance PDFs.</li>
+        </ul>
+
+        <h2>Production Upgrade Ideas</h2>
+        <ol>
+          <li><strong>Metadata Filtering:</strong> Store <code>category</code> or <code>page_number</code> metadata in ChromaDB to return clickable citations.</li>
+          <li><strong>Hybrid Search &amp; Reranking:</strong> Combine semantic vector search with keyword (BM25) search for SKU codes and exact IDs.</li>
+          <li><strong>Cloud Scale:</strong> Move from local <code>./chroma_db</code> to <strong>Vertex AI Vector Search</strong>, <strong>AlloyDB pgvector</strong>, or <strong>Pinecone</strong> for millions of documents.</li>
+        </ol>
+
+        <div class="author-card">
+          <div>
+            <strong style="font-family:var(--font-display); font-size:1.08rem;">Built by Geeta Kakrani</strong><br />
+            <span style="color:var(--text-secondary); font-size:0.9rem;">Google Developer Expert (AI/ML) &middot; AI Keynote Speaker &middot; Tech Educator</span>
+          </div>
+          <div class="author-links">
+            <a href="https://youtube.com/@geetakakrani" target="_blank" rel="noopener">▶ YouTube</a>
+            <a href="https://linkedin.com/in/geetakakrani" target="_blank" rel="noopener">in LinkedIn</a>
+            <a href="https://github.com/geeta-gwalior" target="_blank" rel="noopener">⌘ GitHub</a>
+          </div>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <!-- Bottom Floating Navigation -->
+  <footer class="cl-fab-nav">
+    <button class="nav-btn" id="btn-prev" disabled>&larr; Back</button>
+    <span class="step-counter" id="step-counter">Step 1 of 9</span>
+    <button class="nav-btn primary" id="btn-next">Next &rarr;</button>
+  </footer>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll('.step-card'));
+      const total = cards.length;
+      const desktopList = document.getElementById('desktop-step-list');
+      const mobileList = document.getElementById('mobile-step-list');
+      const btnPrev = document.getElementById('btn-prev');
+      const btnNext = document.getElementById('btn-next');
+      const counter = document.getElementById('step-counter');
+      const progressFill = document.getElementById('progress-fill');
+      const progressTrack = document.getElementById('progress-track');
+      const timeBadge = document.getElementById('time-remaining');
+      const drawer = document.getElementById('mobile-drawer');
+      const openBtn = document.getElementById('drawer-open');
+      const closeBtn = document.getElementById('drawer-close');
+
+      let currentStep = 0;
+      const visited = new Set([0]);
+
+      function buildNav(container, isMobile) {
+        container.innerHTML = '';
+        cards.forEach((card, idx) => {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.className = 'step-nav-btn';
+          btn.dataset.idx = idx;
+          btn.innerHTML = `<span class="step-num">${idx + 1}</span><span>${card.dataset.title}</span>`;
+          btn.addEventListener('click', () => {
+            goToStep(idx);
+            if (isMobile && drawer.open) drawer.close();
+          });
+          li.appendChild(btn);
+          container.appendChild(li);
+        });
+      }
+
+      buildNav(desktopList, false);
+      buildNav(mobileList, true);
+
+      function updateNavUI() {
+        const allBtns = document.querySelectorAll('.step-nav-btn');
+        allBtns.forEach((btn) => {
+          const idx = Number(btn.dataset.idx);
+          const numEl = btn.querySelector('.step-num');
+          btn.removeAttribute('aria-current');
+          btn.classList.remove('completed');
+          if (idx === currentStep) {
+            btn.setAttribute('aria-current', 'step');
+            numEl.textContent = idx + 1;
+          } else if (visited.has(idx) && idx < currentStep) {
+            btn.classList.add('completed');
+            numEl.textContent = '✓';
+          } else {
+            numEl.textContent = idx + 1;
+          }
+        });
+
+        btnPrev.disabled = currentStep === 0;
+        btnNext.textContent = currentStep === total - 1 ? 'Done ✓' : 'Next →';
+        counter.textContent = `Step ${currentStep + 1} of ${total}`;
+
+        const pct = ((currentStep + 1) / total) * 100;
+        progressFill.style.width = `${pct}%`;
+        progressTrack.setAttribute('aria-valuenow', currentStep + 1);
+
+        let minsLeft = 0;
+        for (let i = currentStep; i < total; i++) {
+          minsLeft += Number(cards[i].dataset.mins || 2);
+        }
+        timeBadge.textContent = `⏱ ${minsLeft} min remaining`;
+      }
+
+      function goToStep(idx, pushHash = true) {
+        if (idx < 0 || idx >= total) return;
+        cards[currentStep].classList.remove('active');
+        currentStep = idx;
+        visited.add(idx);
+        cards[currentStep].classList.add('active');
+        updateNavUI();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (pushHash) history.replaceState(null, '', `#${idx}`);
+      }
+
+      btnPrev.addEventListener('click', () => goToStep(currentStep - 1));
+      btnNext.addEventListener('click', () => {
+        if (currentStep < total - 1) goToStep(currentStep + 1);
+      });
+
+      // Keyboard navigation (Left / Right arrows when not inside an input)
+      document.addEventListener('keydown', (e) => {
+        if (drawer.open) return;
+        if (e.key === 'ArrowRight' && currentStep < total - 1) goToStep(currentStep + 1);
+        if (e.key === 'ArrowLeft' && currentStep > 0) goToStep(currentStep - 1);
+      });
+
+      // Mobile <dialog> drawer handlers
+      openBtn.addEventListener('click', () => {
+        drawer.showModal();
+        openBtn.setAttribute('aria-expanded', 'true');
+      });
+      closeBtn.addEventListener('click', () => drawer.close());
+      drawer.addEventListener('close', () => {
+        openBtn.setAttribute('aria-expanded', 'false');
+      });
+      drawer.addEventListener('click', (e) => {
+        const rect = drawer.getBoundingClientRect();
+        if (e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+          drawer.close();
+        }
+      });
+
+      // Copy code buttons
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const code = btn.closest('.code-wrap').querySelector('pre code').innerText;
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = 'Copied!';
+            btn.classList.add('copied');
+            setTimeout(() => {
+              btn.textContent = 'Copy';
+              btn.classList.remove('copied');
+            }, 1800);
+          } catch {
+            btn.textContent = 'Copy failed';
+          }
+        });
+      });
+
+      // Restore step from URL hash (#0 .. #8)
+      const hashIdx = Number(location.hash.replace('#', ''));
+      if (!Number.isNaN(hashIdx) && hashIdx >= 0 && hashIdx < total) {
+        goToStep(hashIdx, false);
+      } else {
+        updateNavUI();
+      }
+    })();
+  </script>
+</body>
+</html>
